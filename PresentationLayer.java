@@ -1,19 +1,6 @@
 // PresentationLayer
 // Esports Tournament Management System
 // ISTE 330 - Group 1
-//
-// START HERE - this class has the main method.
-// Compile only this file:  javac PresentationLayer.java   (DataLayer.java is compiled automatically)
-// Run:                     java PresentationLayer          (the MySQL driver jar in this folder is found automatically)
-//
-// Everything the user sees is in this class (Swing windows, pages, forms, tables, charts).
-// All database work is done by DataLayer. This class never contains SQL.
-//
-// The design follows the group's design.md: one job per page, labels on every icon,
-// plain words, one main button per page, undo after changes, a dark color theme,
-// big click targets (44 px), visible keyboard focus, friendly empty / loading / error states.
-//
-// Test accounts: director1 / Director123   coach1 / Coach123   player1 / Player123
 
 import java.awt.*;
 import java.awt.event.*;
@@ -36,20 +23,17 @@ import javax.swing.table.*;
 
 public class PresentationLayer {
 
-    // default MySQL login (same as the course examples)
     static final String MYSQL_USER = "root";
     static final String MYSQL_PASSWORD = "student";
 
     static final DataLayer dl = new DataLayer();
 
-    // the logged-in user
     static int userId;
-    static int profileId;          // director_id, coach_id or player_id
+    static int profileId;          
     static String username;
     static String role;
     static String fullName;
 
-    // windows and the parts of the main window that change
     static JFrame loginFrame;
     static JFrame mainFrame;
     static JPanel pageHolder;
@@ -57,10 +41,9 @@ public class PresentationLayer {
     static JPanel navPanel;
     static JTextField topSearch;
     static String currentNav = "home";
-    static boolean compact;        // narrow window: menu shows icons only, cards in 2 columns
+    static boolean compact;        
     static javax.swing.Timer toastTimer;
 
-    // saved settings (tour seen)
     static Preferences prefs;
 
     // =====================================================================
@@ -71,7 +54,6 @@ public class PresentationLayer {
                  SUCCESS, WARNING, DANGER, ON_DANGER, INFO, ZEBRA, HOVER, CHART;
     static String family = Font.SANS_SERIF;
 
-    // the program always uses dark colors
     static void setTheme() {
         BG = new Color(0x0F1115);      SURFACE = new Color(0x181B21);  TEXT = new Color(0xE8EAED);
         MUTED = new Color(0xA3AAB8);   BORDER = new Color(0x2C313A);   PRIMARY = new Color(0x60A5FA);
@@ -82,7 +64,6 @@ public class PresentationLayer {
         applyUIDefaults();
     }
 
-    // picks the most readable font that is installed
     static void pickFont() {
         Set<String> installed = new HashSet<>(Arrays.asList(
                 GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
@@ -94,7 +75,6 @@ public class PresentationLayer {
         }
     }
 
-    // sizes from design.md: title 28, section 20, KPI 32, body 16, label 14 (nothing smaller)
     static Font font(int size, boolean bold) {
         return new Font(family, bold ? Font.BOLD : Font.PLAIN, size);
     }
@@ -102,7 +82,6 @@ public class PresentationLayer {
     static Font body() { return font(16, false); }
     static Font label() { return font(14, false); }
 
-    // colors and fonts for the standard Swing parts
     static void applyUIDefaults() {
         FontUIResource f = new FontUIResource(body());
         for (Object key : Collections.list(UIManager.getDefaults().keys())) {
@@ -156,12 +135,11 @@ public class PresentationLayer {
             try {
                 UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
             } catch (Exception e) {
-                // keep the default look
             }
             try {
                 prefs = Preferences.userRoot().node("esports_tms_group1");
             } catch (Exception e) {
-                prefs = null;                        // settings are only a convenience
+                prefs = null;                      
             }
             pickFont();
             setTheme();
@@ -191,7 +169,6 @@ public class PresentationLayer {
         }
     }
 
-    // try root / student first; if that fails, ask for the MySQL login
     static boolean connectToDatabase() {
         if (dl.connect(MYSQL_USER, MYSQL_PASSWORD)) {
             return true;
@@ -255,7 +232,6 @@ public class PresentationLayer {
         JLabel error = errorLabel();
         UiButton login = new UiButton("Log in", "user", "primary", null);
         UiButton register = new UiButton("Create an account", "plus", "secondary", null);
-        // one account per line, so no line is cut off
         JLabel hint = new JLabel("<html>Test accounts:<br>"
                 + "&nbsp;&nbsp;Director:&nbsp;&nbsp;director1 / Director123<br>"
                 + "&nbsp;&nbsp;Coach:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;coach1 / Coach123<br>"
@@ -346,8 +322,6 @@ public class PresentationLayer {
         }
     }
 
-    // after 3 wrong tries: wait 30 seconds (the button says why it is turned off)
-    // usable screen height (without the task bar)
     static int screenHeight() {
         try {
             return GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds().height;
@@ -374,11 +348,10 @@ public class PresentationLayer {
     // BUILDING BLOCKS: icons, buttons, cards, text, fields
     // =====================================================================
 
-    // simple outline icons drawn in code (one style, 20-24 px), always shown next to a text label
     static class Ico implements Icon {
         final String name;
         final int size;
-        final Color color;          // null = the color of the component (button text color)
+        final Color color;
 
         Ico(String name, int size, Color color) {
             this.name = name;
@@ -540,11 +513,9 @@ public class PresentationLayer {
         }
     }
 
-    // button with 4 looks: primary (filled, one per page), secondary (outlined), danger, text
-    // min height 44 px, 3 px focus ring, hover and pressed states, turned-off buttons explain why
     static class UiButton extends JButton {
         String kind;
-        boolean selected;          // used by segment buttons (tabs)
+        boolean selected;          
 
         UiButton(String text, String icon, String kind, Runnable action) {
             super(text, icon == null ? null : new Ico(icon));
@@ -569,7 +540,6 @@ public class PresentationLayer {
             getModel().addChangeListener(e -> setForeground(colors()[1]));
         }
 
-        // {background, text, border}
         Color[] colors() {
             boolean on = isEnabled();
             boolean over = getModel().isRollover() && on;
@@ -592,7 +562,7 @@ public class PresentationLayer {
                 case "segment":
                     return new Color[] {selected ? PRIMARY_SOFT : over ? HOVER : SURFACE, TEXT,
                             selected ? PRIMARY : BORDER};
-                default:  // secondary
+                default: 
                     return new Color[] {over || down ? HOVER : SURFACE, on ? TEXT : MUTED, on ? MUTED : BORDER};
             }
         }
@@ -627,11 +597,11 @@ public class PresentationLayer {
                 g.setStroke(new BasicStroke(1.2f));
                 g.drawRoundRect(2, 2, w - 5, h - 5, 12, 12);
             }
-            if ("nav".equals(kind) && selected) {             // left bar: current page is not shown by color only
+            if ("nav".equals(kind) && selected) {      
                 g.setColor(PRIMARY);
                 g.fillRoundRect(2, 8, 4, h - 16, 4, 4);
             }
-            if (isFocusOwner()) {                               // visible 3 px focus ring
+            if (isFocusOwner()) {                      
                 g.setColor(new Color(PRIMARY.getRed(), PRIMARY.getGreen(), PRIMARY.getBlue(), 140));
                 g.setStroke(new BasicStroke(3f));
                 g.drawRoundRect(1, 1, w - 3, h - 3, 14, 14);
@@ -646,7 +616,6 @@ public class PresentationLayer {
                 (int) (a.getBlue() * (1 - t) + b.getBlue() * t));
     }
 
-    // dark rounded panel with a thin border
     static class Card extends JPanel {
         Card() {
             setOpaque(false);
@@ -672,7 +641,6 @@ public class PresentationLayer {
         return l;
     }
 
-    // text that wraps at the given width (line length stays readable)
     static JLabel wrapText(String s, int width, Color color) {
         JLabel l = new JLabel("<html><div style='width:" + width + "px'>" + escape(s) + "</div></html>");
         l.setFont(body());
@@ -692,7 +660,6 @@ public class PresentationLayer {
         }
     }
 
-    // a label above a field; screen readers read it for the field
     static JLabel labelFor(String s, JComponent field) {
         JLabel l = text(s, 14, true, TEXT);
         l.setLabelFor(field);
@@ -762,12 +729,14 @@ public class PresentationLayer {
         l.setVisible(true);
     }
 
-    // plain-words message for a database problem (the technical text goes in a tooltip)
     static String friendly(SQLException e) {
         String state = e.getSQLState() == null ? "" : e.getSQLState();
         String msg = e.getMessage() == null ? "" : e.getMessage();
         if (state.startsWith("08") || msg.contains("Communications link")) {
             return "We can't reach the database. Check that MySQL is running, then try again.";
+        }
+        if (msg.contains("has been disabled") || msg.contains(" profile.")) {
+            return msg;                                        // our own plain-word login messages
         }
         if (msg.contains("doesn't exist") || msg.contains("does not exist")) {
             return "The database is out of date. Run esports_tms.sql again in MySQL Workbench, "
@@ -791,10 +760,9 @@ public class PresentationLayer {
     }
 
     interface Rule {
-        String check();            // null = fine, otherwise the message to show
+        String check();            
     }
 
-    // thrown while saving to show a message under one field (field null = under the whole form)
     static class Problem extends RuntimeException {
         final JComponent field;
 
@@ -804,7 +772,6 @@ public class PresentationLayer {
         }
     }
 
-    // radio buttons for 2-5 choices
     static class Radio extends JPanel {
         final String[] values;
         final JRadioButton[] buttons;
@@ -856,7 +823,6 @@ public class PresentationLayer {
         }
     }
 
-    // a dialog with fields (one per row: label, field, hint, error) and two buttons: a verb and "Cancel"
     static class Form {
         final JDialog d;
         final JPanel body = new JPanel();
@@ -917,7 +883,6 @@ public class PresentationLayer {
             return f;
         }
 
-        // rows = {id, label}; the ids are kept in the box
         JComboBox<String> dropdown(String label, List<String[]> options, String selectedId, String hint) {
             JComboBox<String> box = combo();
             setOptions(box, options, selectedId);
@@ -937,7 +902,6 @@ public class PresentationLayer {
             return c;
         }
 
-        // checked when the user leaves the field, and again before saving
         void rule(JComponent field, Rule r) {
             rules.add(new Object[] {field, r});
             field.addFocusListener(new FocusAdapter() {
@@ -1045,7 +1009,7 @@ public class PresentationLayer {
             int bar = height < size.height ? scroll.getVerticalScrollBar().getPreferredSize().width : 0;
             d.setSize(Math.max(480, size.width) + bar, height);
             d.setLocationRelativeTo(d.getOwner());
-            d.setVisible(true);                                // waits here until the dialog closes
+            d.setVisible(true);
             return ok;
         }
     }
@@ -1055,7 +1019,6 @@ public class PresentationLayer {
                 JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
-    // rows = {id, label}
     @SuppressWarnings("unchecked")
     static void setOptions(JComboBox<String> box, List<String[]> options, String selectedId) {
         box.removeAllItems();
@@ -1079,7 +1042,6 @@ public class PresentationLayer {
         return options == null || i < 0 ? null : options.get(i)[0];
     }
 
-    // ask once before something that can't be undone; the safe answer is the default
     static boolean confirm(String title, String message, String yes, String no, boolean danger) {
         JDialog d = new JDialog(mainFrame != null ? mainFrame : loginFrame, title, Dialog.ModalityType.APPLICATION_MODAL);
         JPanel p = new JPanel();
@@ -1153,7 +1115,7 @@ public class PresentationLayer {
         toastHolder.revalidate();
         toastHolder.repaint();
         if (!"error".equals(kind)) {
-            JPanel holder = toastHolder;                     // the window may be closed before the timer runs
+            JPanel holder = toastHolder;                   
             toastTimer = new javax.swing.Timer(undo != null ? 8000 : 5000, e -> {
                 holder.removeAll();
                 holder.revalidate();
@@ -1164,7 +1126,6 @@ public class PresentationLayer {
         }
     }
 
-    // stored procedures answer "SUCCESS: ..." or "NOT DONE: ..."; this keeps only the plain words
     static String procedureText(String message) {
         String m = message.replaceFirst("^(SUCCESS|NOT DONE): ", "");
         for (String w : new String[] {"SCHEDULED", "COMPLETED", "ONGOING", "UPCOMING", "CANCELLED", "DECLINED",
@@ -1191,7 +1152,6 @@ public class PresentationLayer {
         return s != null && s.matches("\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2}(:\\d{2})?)?");
     }
 
-    // "Today", "Tomorrow", "Thu, Nov 19" (+ year if not this year) and "at 7:00 PM" for times
     static String friendlyDate(String raw) {
         try {
             LocalDate d = LocalDate.parse(raw.substring(0, 10));
@@ -1215,7 +1175,6 @@ public class PresentationLayer {
         }
     }
 
-    // 25000 -> "25K", 1234 -> "1.2K", 1.95 -> "1.95", 6.00 -> "6"
     static String readableNumber(double n) {
         if (Math.abs(n) >= 1000) {
             double k = n / 1000.0;
@@ -1231,7 +1190,6 @@ public class PresentationLayer {
         return header.equals("ID") || header.endsWith(" ID");
     }
 
-    // database words in capitals -> sentence case, with a color and an icon (never color alone)
     static final Map<String, String[]> WORDS = new HashMap<>();
 
     static {
@@ -1263,7 +1221,6 @@ public class PresentationLayer {
         }
     }
 
-    // explanations shown when the mouse is on a column heading
     static final Map<String, String> GLOSSARY = new HashMap<>();
 
     static {
@@ -1364,7 +1321,6 @@ public class PresentationLayer {
                     }
                 }
             });
-            // Enter opens the selected row (instead of moving to the next row)
             table.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
                     .put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "openRow");
             table.getActionMap().put("openRow", new AbstractAction() {
@@ -1380,13 +1336,12 @@ public class PresentationLayer {
             scroll.getViewport().setBackground(SURFACE);
             scroll.getVerticalScrollBar().setUnitIncrement(20);
 
-            // tool row: number of rows, filter box, columns button
             columnsButton = new UiButton("Columns", "columns", "text", this::chooseColumns);
             columnsButton.setToolTipText("Choose which columns to show");
             JPanel tools = new JPanel(new BorderLayout(12, 0));
             tools.setOpaque(false);
             count.setFont(font(14, true));
-            tools.add(count, BorderLayout.CENTER);           // CENTER: shortened with "..." on a narrow window
+            tools.add(count, BorderLayout.CENTER);          
             JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
             right.setOpaque(false);
             JLabel filterLabel = labelFor("Filter this list", quick);
@@ -1430,7 +1385,6 @@ public class PresentationLayer {
             return this;
         }
 
-        // loads in the background: skeleton first, then the list, the empty message or the error message
         void load(Loader l) {
             loader = l;
             cards.show(stack, "loading");
@@ -1448,7 +1402,7 @@ public class PresentationLayer {
 
                 protected void done() {
                     if (loader != l) {
-                        return;                                  // a newer load replaced this one
+                        return;                                 
                     }
                     ArrayList<String[]> data = null;
                     try {
@@ -1491,7 +1445,6 @@ public class PresentationLayer {
                 cards.show(stack, "empty");
                 return;
             }
-            // numbers become real numbers so they sort correctly and line up on the right
             numeric = new boolean[headers.length];
             for (int c = 0; c < headers.length; c++) {
                 boolean all = true;
@@ -1526,7 +1479,6 @@ public class PresentationLayer {
             for (int c = 0; c < table.getColumnCount(); c++) {
                 allColumns.add(table.getColumnModel().getColumn(c));
             }
-            // at most 7 columns at first; ID columns are only used to open rows
             if (shown.isEmpty() || !Arrays.asList(headers).containsAll(shown)) {
                 shown.clear();
                 for (String h : headers) {
@@ -1619,7 +1571,6 @@ public class PresentationLayer {
                     + (opener != null ? "   ·   Double-click a row to see its connections" : ""));
         }
 
-        // the selected row as text in the order of the headers (null if nothing is selected)
         String[] selected() {
             int v = table.getSelectedRow();
             if (v < 0) return null;
@@ -1642,8 +1593,6 @@ public class PresentationLayer {
                 opener.open(r, headers);
             }
         }
-
-        // ---- cell and header drawing ----
 
         class Cell extends DefaultTableCellRenderer {
             public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean focus, int row,
@@ -1703,7 +1652,6 @@ public class PresentationLayer {
         }
     }
 
-    // what a cell shows: friendly dates, short numbers, sentence-case words
     static String cellText(Object v, String header) {
         if (v == null) return "-";
         if (v instanceof Double) {
@@ -1730,7 +1678,6 @@ public class PresentationLayer {
         };
     }
 
-    // gray shapes while a list loads
     static class Skeleton extends JPanel {
         Skeleton() {
             setOpaque(false);
@@ -1752,7 +1699,6 @@ public class PresentationLayer {
         }
     }
 
-    // empty or error box: icon, sentence, smaller sentence, one button
     static JPanel stateBox(String icon, Color color, String title, String detail, String button, Runnable action) {
         JPanel p = new JPanel();
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
@@ -1784,7 +1730,7 @@ public class PresentationLayer {
     // =====================================================================
 
     static class BarChart extends JPanel {
-        final List<String[]> rows;      // {label, value}
+        final List<String[]> rows;     
         final String unit;
         final List<Rectangle> bars = new ArrayList<>();
 
@@ -1872,7 +1818,6 @@ public class PresentationLayer {
         }
     }
 
-    // chart card: takeaway title, the chart, and "Show as table" for exact reading and screen readers
     static Card chartCard(String takeaway, List<String[]> rows, String nameHeader, String unit) {
         Card card = new Card();
         card.setLayout(new BorderLayout(0, 12));
@@ -1953,7 +1898,6 @@ public class PresentationLayer {
     // SEGMENTS (tabs) and FILTER CHIPS
     // =====================================================================
 
-    // a row of buttons where one is chosen, e.g. tabs on a details page
     static JPanel segments(String[] names, int selected, java.util.function.IntConsumer onSelect) {
         JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         p.setOpaque(false);
@@ -1972,7 +1916,6 @@ public class PresentationLayer {
         return p;
     }
 
-    // a small removable label that shows an active filter
     static JComponent chip(String s, Runnable remove) {
         JPanel c = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0)) {
             protected void paintComponent(Graphics g0) {
@@ -1999,7 +1942,6 @@ public class PresentationLayer {
     // MAIN WINDOW: top bar, side menu, page, message area
     // =====================================================================
 
-    // the side menu for each role (at most 7 items, Home first, icon + label)
     static String[][] menu() {
         if (DataLayer.DIRECTOR.equals(role)) {
             return new String[][] {{"home", "Home", "home"}, {"tournaments", "Tournaments", "trophy"},
@@ -2016,7 +1958,6 @@ public class PresentationLayer {
     }
 
     static void showMainWindow(String startPage) {
-        // a new login starts on the first tab of every page
         findTeamTab = 0;
         requestsTab = 0;
         playerTeamsTab = 0;
@@ -2095,7 +2036,6 @@ public class PresentationLayer {
         logo.setIconTextGap(10);
         bar.add(logo, BorderLayout.WEST);
 
-        // search: teams, players and tournaments (Ctrl+F)
         JPanel search = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
         search.setOpaque(false);
         topSearch = field("");
@@ -2193,7 +2133,7 @@ public class PresentationLayer {
     // NAVIGATION: menu pages, deeper "connection" pages, Back, breadcrumbs
     // =====================================================================
 
-    static final ArrayList<Object[]> trail = new ArrayList<>();       // {label, Runnable that builds the page}
+    static final ArrayList<Object[]> trail = new ArrayList<>(); 
 
     static void openNav(String key) {
         currentNav = key;
@@ -2240,7 +2180,6 @@ public class PresentationLayer {
         }
     }
 
-    // builds the current page again (after a change, so the new data shows at once)
     static void refresh() {
         if (!trail.isEmpty()) {
             ((Runnable) trail.get(trail.size() - 1)[1]).run();
@@ -2254,7 +2193,6 @@ public class PresentationLayer {
         pageHolder.repaint();
     }
 
-    // a page: (back + breadcrumbs), title, one-sentence summary, buttons, then the content
     static class Page extends JPanel {
         final JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         final JPanel top = new JPanel();
@@ -2378,7 +2316,6 @@ public class PresentationLayer {
         d.setVisible(true);
     }
 
-    // 3 short steps, can be skipped, can be opened again from Help
     static void tour() {
         String[][] steps = {
             {"Welcome, " + fullName.split(" ")[0] + "!", "The menu on the left takes you to each page. Home shows what matters most."},
@@ -2432,8 +2369,6 @@ public class PresentationLayer {
     // SMALL PAGE HELPERS
     // =====================================================================
 
-    // opens the details page of the row: the ID column (type given) or the first of
-    // Player ID, Team ID, Tournament ID, Match ID
     static Opener opens(String idType) {
         return (row, headers) -> {
             List<String> h = Arrays.asList(headers);
@@ -2467,7 +2402,6 @@ public class PresentationLayer {
         }
     }
 
-    // runs a page part that reads the database; on a problem shows a friendly error with "Try again"
     interface PagePart {
         void build() throws SQLException;
     }
@@ -2497,9 +2431,8 @@ public class PresentationLayer {
         return (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + ", " + firstName() + ". ";
     }
 
-    // a vertical page body that scrolls
     static JScrollPane scrollBody(JComponent c) {
-        WidthTracker view = new WidthTracker();                // the page gets the window's width, never wider
+        WidthTracker view = new WidthTracker();  
         view.add(c, BorderLayout.NORTH);
         JScrollPane s = new JScrollPane(view, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
                 ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
@@ -2533,7 +2466,6 @@ public class PresentationLayer {
         return g;
     }
 
-    // card with a title and a table inside
     static Card tableCard(String title, TableView tv, int height) {
         Card c = new Card();
         c.setLayout(new BorderLayout(0, 12));
@@ -2543,7 +2475,6 @@ public class PresentationLayer {
         return c;
     }
 
-    // "to do" card: up to 5 items, each with one button
     static Card todoCard(String title, List<String[]> items, String buttonText,
                          java.util.function.Consumer<String[]> action, String emptyText) {
         Card c = new Card();
@@ -2586,7 +2517,6 @@ public class PresentationLayer {
         return p;
     }
 
-    // rows of a table as {id, label} for a dropdown
     static List<String[]> options(ArrayList<String[]> table, String idHeader, String... labelHeaders) {
         List<String> h = Arrays.asList(table.get(0));
         List<String[]> out = new ArrayList<>();
@@ -2708,14 +2638,13 @@ public class PresentationLayer {
                 col.add(tableCard("Tournaments you played in", tours, 220), at(0, 2, 2, 1));
             }
             GridBagConstraints filler = at(0, 9, 2, 1);
-            filler.weighty = 1;                                // extra height goes below the cards, not above
+            filler.weighty = 1;                       
             col.add(Box.createVerticalGlue(), filler);
             p.content(scrollBody(col));
             show(p);
         });
     }
 
-    // list rows from upcomingMatches() as to-do items {title, date line, match id}
     static List<String[]> matchItems(ArrayList<String[]> upcoming) {
         List<String[]> items = new ArrayList<>();
         for (int i = 1; i < upcoming.size(); i++) {
@@ -2809,7 +2738,7 @@ public class PresentationLayer {
                     row.add(gl);
                     row.add(game);
                 } catch (SQLException e) {
-                    game = null;                         // the list still works without the game filter
+                    game = null; 
                 }
             }
             if (freeText != null) {
@@ -2879,7 +2808,6 @@ public class PresentationLayer {
         }
     }
 
-    // a page body with filters on top of a list
     static JPanel withFilters(Filters f, TableView tv) {
         JPanel body = new JPanel(new BorderLayout(0, 12));
         body.setOpaque(false);
@@ -2906,7 +2834,6 @@ public class PresentationLayer {
         show(p);
     }
 
-    // the filters of the page that is open now (used by its loaders)
     static Filters current;
 
     static String fText() { return current == null ? "" : current.text(); }
@@ -2980,7 +2907,6 @@ public class PresentationLayer {
     // FIND (all roles): one search for teams, players and tournaments
     // =====================================================================
 
-    // short names people type -> the real names
     static String synonyms(String q) {
         String s = q.trim().toLowerCase();
         switch (s) {
@@ -3097,7 +3023,7 @@ public class PresentationLayer {
 
     static void pageCoachTeams() {
         safely(() -> {
-            ArrayList<String[]> teams = dl.teamsOfCoach(profileId);     // ID, Team, Game, Coach, Region, Players
+            ArrayList<String[]> teams = dl.teamsOfCoach(profileId);   
             if (teams.size() <= 1) {
                 Page p = new Page("My teams", "You do not coach a team yet.");
                 p.button("Create a team", "plus", "primary", PresentationLayer::addTeam);
@@ -3106,7 +3032,7 @@ public class PresentationLayer {
                 show(p);
                 return;
             }
-            if (coachTeamIndex == Integer.MAX_VALUE) coachTeamIndex = teams.size() - 2;   // a team was just created
+            if (coachTeamIndex == Integer.MAX_VALUE) coachTeamIndex = teams.size() - 2; 
             if (coachTeamIndex >= teams.size() - 1) coachTeamIndex = 0;
             String[] team = teams.get(coachTeamIndex + 1);
             int teamId = Integer.parseInt(team[0]);
@@ -3408,7 +3334,7 @@ public class PresentationLayer {
                         p.button("Drop out", "x", "danger-outline", () -> coachDropOut(0, id));
                     }
                     break;
-                default:  // MATCH
+                default:  
                     title = d[0] + " vs " + d[1];
                     summary = d[2] + " in " + d[3] + ", " + friendlyDate(d[4]) + ". "
                             + ("COMPLETED".equals(d[5]) ? "Final score " + d[6] + " : " + d[7] + "."
@@ -3499,7 +3425,6 @@ public class PresentationLayer {
         return LocalDate.parse(f.getText().trim());
     }
 
-    // a change that can be undone: green message with an Undo button
     static void undoable(String message, Submit undo, String undoneMessage) {
         refresh();
         toast("success", message, () -> {
@@ -3513,7 +3438,6 @@ public class PresentationLayer {
         });
     }
 
-    // a small form to choose one item when nothing was picked in the list
     static int pickOne(String title, String question, List<String[]> options) {
         if (options.isEmpty()) {
             toast("info", "There is nothing to choose from yet.", null);
@@ -3743,7 +3667,6 @@ public class PresentationLayer {
         }
     }
 
-    // register a team (stored procedure). tournamentId or teamId may be 0 = choose in the form.
     static void registerTeam(int tournamentId, int teamId) {
         try {
             Form f;
@@ -3792,7 +3715,7 @@ public class PresentationLayer {
             if (f.open("Register team", false, () -> {
                 ids[0] = Integer.parseInt(idOf(tb));
                 ids[1] = Integer.parseInt(idOf(mb));
-                String m = dl.registerTeam(ids[0], ids[1]);          // stored procedure (CallableStatement)
+                String m = dl.registerTeam(ids[0], ids[1]);         
                 if (!succeeded(m)) {
                     throw new Problem(mb.isShowing() ? mb : null, procedureText(m));
                 }
@@ -3863,10 +3786,9 @@ public class PresentationLayer {
         }
     }
 
-    // record a result (stored procedure). matchId 0 = choose in the form.
     static void recordResult(int matchId) {
         try {
-            ArrayList<String[]> waiting = dl.scheduledMatches();     // ID, Tournament, Round, Date/time, Home, Away
+            ArrayList<String[]> waiting = dl.scheduledMatches();    
             if (waiting.size() <= 1) {
                 toast("info", "No matches are waiting for a result.", null);
                 return;
@@ -3931,7 +3853,6 @@ public class PresentationLayer {
         return f.radios("Team", values, shown, teamId == 0 ? null : String.valueOf(teamId));
     }
 
-    // add a player (stored procedure)
     static void coachAddPlayer(int teamId, int playerId) {
         try {
             if (dl.teamsOfCoach(profileId).size() <= 1) {
@@ -3993,7 +3914,6 @@ public class PresentationLayer {
         }
     }
 
-    // enter a team in a tournament (stored procedure)
     static void coachRegister(int teamId, int tournamentId) {
         try {
             if (dl.teamsOfCoach(profileId).size() <= 1) {
@@ -4092,7 +4012,7 @@ public class PresentationLayer {
                     founded.getText().trim());
         })) {
             if (!director) {
-                coachTeamIndex = Integer.MAX_VALUE;           // show the new team (it is last in the list)
+                coachTeamIndex = Integer.MAX_VALUE;         
             }
             undoable(name.getText().trim() + " was created. Next, add players to it.",
                     () -> dl.deleteNewTeam(id[0]), "The new team was removed again.");
@@ -4111,7 +4031,7 @@ public class PresentationLayer {
         }
         try {
             String oldRole = dl.currentRole(teamId, profileId);
-            if (dl.removePlayerFromTeam(teamId, profileId)) {     // sets the leave date to today
+            if (dl.removePlayerFromTeam(teamId, profileId)) {     
                 undoable("You left " + teamName + ".", () -> {
                     String m = dl.addPlayerToTeam(teamId, profileId, oldRole == null ? "STARTER" : oldRole);
                     if (!succeeded(m)) throw new SQLException(procedureText(m));
@@ -4130,7 +4050,7 @@ public class PresentationLayer {
     // =====================================================================
 
     static Card coachCard(int teamId) throws SQLException {
-        String[] c = dl.teamCoach(teamId);       // name, years, phone, email, other teams
+        String[] c = dl.teamCoach(teamId);     
         Card card = new Card();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(new EmptyBorder(16, 20, 16, 20));
@@ -4209,7 +4129,7 @@ public class PresentationLayer {
 
     static void coachApprove(int requestId) {
         try {
-            String[] r = dl.requestInfo(requestId);   // team_id, team, player_id, tag, role, status
+            String[] r = dl.requestInfo(requestId);   
             if (r == null || !"PENDING".equals(r[5])) {
                 toast("info", "This request was already answered.", null);
                 return;
@@ -4264,11 +4184,10 @@ public class PresentationLayer {
     // DROP OUT OF A TOURNAMENT (coach: own teams only; director: any team)
     // =====================================================================
 
-    // teamId or tournamentId may be 0 = choose
     static void coachDropOut(int teamId, int tournamentId) {
         try {
-            ArrayList<String[]> mine = dl.teamsOfCoach(profileId);   // ID, Team, ...
-            List<String[]> pairs = new ArrayList<>();                 // {team id, tournament id, team, tournament}
+            ArrayList<String[]> mine = dl.teamsOfCoach(profileId);   
+            List<String[]> pairs = new ArrayList<>();                
             for (int i = 1; i < mine.size(); i++) {
                 int t = Integer.parseInt(mine.get(i)[0]);
                 if (teamId != 0 && t != teamId) continue;
@@ -4293,7 +4212,7 @@ public class PresentationLayer {
                 pick = pairs.get(n - 1);
             }
             int team = Integer.parseInt(pick[0]);
-            if (!dl.coachOwnsTeam(profileId, team)) {        // a coach may only change their own teams
+            if (!dl.coachOwnsTeam(profileId, team)) {       
                 toast("error", "You can only change your own teams.", null);
                 return;
             }
@@ -4303,7 +4222,6 @@ public class PresentationLayer {
         }
     }
 
-    // tournamentId or teamId may be 0 = choose
     static void directorRemoveTeam(int tournamentId, int teamId) {
         try {
             if (tournamentId == 0) {
@@ -4342,7 +4260,7 @@ public class PresentationLayer {
                 coach ? "Drop out" : "Remove team", "Keep it", true)) {
             return;
         }
-        String m = dl.withdrawTeam(tournamentId, teamId);       // stored procedure
+        String m = dl.withdrawTeam(tournamentId, teamId);      
         if (succeeded(m)) {
             refresh();
             toast("success", teamName + " left " + tourName + ". " + procedureText(m)
@@ -4358,7 +4276,7 @@ public class PresentationLayer {
 
     static void editProfile() {
         try {
-            String[] me = dl.playerProfile(profileId).get(1);   // Gamer tag, First, Last, Born, Country, Email, Username
+            String[] me = dl.playerProfile(profileId).get(1);  
             Form f = new Form(mainFrame, "Edit my profile", null);
             JTextField email = f.text("Email", me[5], "Like name@example.com");
             JTextField country = f.text("Country", me[4], null);

@@ -278,7 +278,7 @@ proc: BEGIN
     END IF;
 
     SELECT g.players_per_team INTO v_max
-      FROM Team t JOIN Game g ON g.game_id = t.game_id
+      FROM Team t JOIN Game g USING (game_id)
      WHERE t.team_id = p_team_id;
     IF v_max IS NULL THEN
         SET p_message = 'Team not found.';
@@ -384,7 +384,7 @@ proc: BEGIN
     SET p_success = 0;
 
     SELECT r.team_id, r.player_id, r.status, t.coach_id INTO v_team, v_player, v_status, v_coach
-      FROM JoinRequest r JOIN Team t ON t.team_id = r.team_id
+      FROM JoinRequest r JOIN Team t USING (team_id)
      WHERE r.request_id = p_request_id;
     IF v_team IS NULL THEN
         SET p_message = 'Request not found.';
@@ -490,7 +490,8 @@ SELECT m.match_id,
             ELSE aw.team_name END AS winner,
        m.status
   FROM TournamentMatch m
-  JOIN Tournament t ON t.tournament_id = m.tournament_id
+  JOIN Tournament t USING (tournament_id)
+  -- home_team_id / away_team_id have a different name than Team.team_id, so these two need ON
   JOIN Team ht ON ht.team_id = m.home_team_id
   JOIN Team aw ON aw.team_id = m.away_team_id;
 
@@ -508,8 +509,8 @@ SELECT r.tournament_id,
        COALESCE(SUM(x.scored) - SUM(x.conceded), 0)        AS score_diff,
        COALESCE(SUM(x.scored > x.conceded), 0) * 3         AS points
   FROM TournamentRegistration r
-  JOIN Tournament t ON t.tournament_id = r.tournament_id
-  JOIN Team tm      ON tm.team_id = r.team_id
+  JOIN Tournament t USING (tournament_id)
+  JOIN Team tm USING (team_id)
   LEFT JOIN (
         SELECT match_id, tournament_id, home_team_id AS team_id,
                home_score AS scored, away_score AS conceded
@@ -518,7 +519,7 @@ SELECT r.tournament_id,
         SELECT match_id, tournament_id, away_team_id,
                away_score, home_score
           FROM TournamentMatch WHERE status = 'COMPLETED'
-       ) x ON x.tournament_id = r.tournament_id AND x.team_id = r.team_id
+       ) x USING (tournament_id, team_id)
  GROUP BY r.tournament_id, t.tournament_name, tm.team_id, tm.team_name;
 
 -- Report 3: registrations per tournament
@@ -533,10 +534,10 @@ SELECT t.tournament_id,
        r.registration_date,
        r.seed_number
   FROM TournamentRegistration r
-  JOIN Tournament t ON t.tournament_id = r.tournament_id
-  JOIN Game g       ON g.game_id = t.game_id
-  JOIN Team tm      ON tm.team_id = r.team_id
-  JOIN Coach c      ON c.coach_id = tm.coach_id;
+  JOIN Tournament t USING (tournament_id)
+  JOIN Game g USING (game_id)
+  JOIN Team tm USING (team_id)
+  JOIN Coach c USING (coach_id);
 
 -- Report 4: current team rosters
 CREATE VIEW vw_TeamRoster AS
@@ -551,10 +552,10 @@ SELECT tm.team_id,
        m.team_role,
        m.join_date
   FROM TeamMembership m
-  JOIN Team tm  ON tm.team_id = m.team_id
-  JOIN Game g   ON g.game_id = tm.game_id
-  JOIN Coach c  ON c.coach_id = tm.coach_id
-  JOIN Player p ON p.player_id = m.player_id
+  JOIN Team tm USING (team_id)
+  JOIN Game g USING (game_id)
+  JOIN Coach c USING (coach_id)
+  JOIN Player p USING (player_id)
  WHERE m.leave_date IS NULL;
 
 -- Report 5: player statistics across all completed matches
@@ -568,7 +569,7 @@ SELECT p.player_id,
        COALESCE(SUM(s.assists), 0)    AS total_assists,
        ROUND(COALESCE(SUM(s.kills), 0) / GREATEST(COALESCE(SUM(s.deaths), 0), 1), 2) AS kd_ratio
   FROM Player p
-  LEFT JOIN PlayerMatchStat s ON s.player_id = p.player_id
+  LEFT JOIN PlayerMatchStat s USING (player_id)
  GROUP BY p.player_id, p.gamer_tag, p.first_name, p.last_name;
 
 -- ---------------------------------------------------------------------
@@ -576,7 +577,8 @@ SELECT p.player_id,
 --    Test logins (every account of a role has the same password):
 --      Tournament Director : director1 / Director123
 --      Coach               : coach1    / Coach123
---      Player              : player1   / Player123
+--      Player              : player1   / Player123   (Mirage, on two teams)
+--      Player, no team     : player2   / Player123   (Halo, a free agent)
 --    Passwords are typed here ONLY inside a temporary table; the script
 --    stores SHA-256(salt + password) and then drops the temporary table.
 -- ---------------------------------------------------------------------
@@ -641,7 +643,7 @@ INSERT INTO UserAccount (username, password_salt, password_hash, role, email)
 SELECT username, MD5(CONCAT(username, RAND())), REPEAT('0', 64), role, email
   FROM seed_login ORDER BY FIELD(role, 'DIRECTOR', 'COACH', 'PLAYER'), LENGTH(username), username;
 
-UPDATE UserAccount u JOIN seed_login s ON s.username = u.username
+UPDATE UserAccount u JOIN seed_login s USING (username)
    SET u.password_hash = SHA2(CONCAT(u.password_salt, s.plain_password), 256);
 
 DROP TEMPORARY TABLE seed_login;
@@ -658,7 +660,7 @@ INSERT INTO Coach (user_id, first_name, last_name, phone, years_experience) VALU
 
 INSERT INTO Player (user_id, first_name, last_name, gamer_tag, date_of_birth, country) VALUES
   ((SELECT user_id FROM UserAccount WHERE username = 'player1'), 'Ahmed', 'Rahman', 'Mirage', '2005-02-02', 'UAE'),
-  ((SELECT user_id FROM UserAccount WHERE username = 'player2'), 'Lucas', 'Silva', 'Volt', '2002-09-01', 'Brazil'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player42'), 'Lucas', 'Silva', 'Volt', '2002-09-01', 'Brazil'),
   ((SELECT user_id FROM UserAccount WHERE username = 'player3'), 'Yusuf', 'Demir', 'Kestrel', '2001-10-17', 'Turkey'),
   ((SELECT user_id FROM UserAccount WHERE username = 'player4'), 'Hana', 'Sato', 'Hanabi', '2001-12-21', 'Japan'),
   ((SELECT user_id FROM UserAccount WHERE username = 'player5'), 'Ethan', 'Walker', 'Rift', '2005-04-04', 'UK'),
@@ -698,7 +700,7 @@ INSERT INTO Player (user_id, first_name, last_name, gamer_tag, date_of_birth, co
   ((SELECT user_id FROM UserAccount WHERE username = 'player39'), 'Ali', 'Raza', 'Ace', '1999-09-07', 'UAE'),
   ((SELECT user_id FROM UserAccount WHERE username = 'player40'), 'Isabel', 'Garcia', 'Nova', '2005-04-25', 'Mexico'),
   ((SELECT user_id FROM UserAccount WHERE username = 'player41'), 'Samir', 'Yousef', 'Drift', '2002-07-27', 'Bahrain'),
-  ((SELECT user_id FROM UserAccount WHERE username = 'player42'), 'Lina', 'Mansour', 'Halo', '2006-03-08', 'Kuwait'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player2'), 'Lina', 'Mansour', 'Halo', '2006-03-08', 'Kuwait'),
   ((SELECT user_id FROM UserAccount WHERE username = 'player43'), 'Theo', 'Klein', 'Jolt', '2001-03-01', 'Germany'),
   ((SELECT user_id FROM UserAccount WHERE username = 'player44'), 'Nour', 'Jaber', 'Lumen', '1999-08-20', 'Qatar');
 

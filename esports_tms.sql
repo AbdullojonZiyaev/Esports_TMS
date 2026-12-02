@@ -769,7 +769,7 @@ INSERT INTO TeamMembership (team_id, player_id, join_date, leave_date, team_role
 
 INSERT INTO Tournament (tournament_name, game_id, director_id, start_date, end_date, location, prize_pool, max_teams, status) VALUES
   ('Dubai Valorant Winter Cup 2026',       1, 1, '2026-01-15', '2026-01-17', 'Dubai Media City Arena', 25000.00, 8, 'COMPLETED'),
-  ('Gulf League of Legends Series 2026',   2, 2, '2026-11-05', '2026-11-25', 'Online',                 10000.00, 8, 'ONGOING'),
+  ('Gulf League of Legends Series 2026',   2, 2, '2026-11-05', '2026-12-20', 'Online',                 10000.00, 8, 'ONGOING'),
   ('RIT Dubai Valorant Spring Open 2027',  1, 1, '2027-02-10', '2027-02-12', 'RIT Dubai Campus',        5000.00, 8, 'UPCOMING'),
   ('League of Legends Spring Clash 2027',  2, 2, '2027-03-05', '2027-03-07', 'Abu Dhabi Esports Hub',   7500.00, 4, 'UPCOMING'),
   ('Rocket League Desert Showdown 2027',   3, 1, '2027-04-02', '2027-04-03', 'Sharjah Expo Centre',     3000.00, 8, 'UPCOMING');
@@ -791,8 +791,8 @@ INSERT INTO TournamentMatch (tournament_id, home_team_id, away_team_id, round_na
   (2, 7, 8, 'Week 1', '2026-11-06 19:00', 'Online', 0, 2, 'COMPLETED'),
   (2, 5, 7, 'Week 2', '2026-11-09 19:00', 'Online', 2, 0, 'COMPLETED'),
   (2, 6, 8, 'Week 2', '2026-11-10 19:00', 'Online', 1, 2, 'COMPLETED'),
-  (2, 5, 8, 'Week 3', '2026-11-19 19:00', 'Online', NULL, NULL, 'SCHEDULED'),
-  (2, 6, 7, 'Week 3', '2026-11-20 19:00', 'Online', NULL, NULL, 'SCHEDULED'),
+  (2, 5, 8, 'Week 3', '2026-12-08 19:00', 'Online', NULL, NULL, 'SCHEDULED'),
+  (2, 6, 7, 'Week 3', '2026-12-09 19:00', 'Online', NULL, NULL, 'SCHEDULED'),
   (3, 1, 3, 'Group A', '2027-02-10 15:00', 'RIT Dubai Campus - Auditorium', NULL, NULL, 'SCHEDULED');
 
 INSERT INTO PlayerMatchStat (match_id, player_id, kills, deaths, assists) VALUES
@@ -825,6 +825,308 @@ INSERT INTO JoinRequest (team_id, player_id, requested_role, message, status, re
   (5, 43, 'STARTER', 'I played League of Legends at school for 3 years.', 'PENDING',
    '2026-11-12 20:15', NULL),
   (2, 44, 'STARTER', NULL, 'DECLINED', '2026-10-01 12:00', '2026-10-03 09:00');
+
+-- ---------------------------------------------------------------------
+-- 4b. MORE SAMPLE DATA (added for the final submission)
+--     + 4 coaches and 16 players (70 accounts in total, same passwords as above)
+--     + 3 more games: Counter-Strike 2, Dota 2, Overwatch 2
+--     + 14 more teams (22 in total). Many players play for a team in TWO games,
+--       which shows the Player <-> Team many-to-many relationship.
+--     + 10 more tournaments (15 in total) with matches, results and statistics
+-- ---------------------------------------------------------------------
+
+CREATE TEMPORARY TABLE seed_login (
+    username VARCHAR(30), plain_password VARCHAR(50), role VARCHAR(10), email VARCHAR(100)
+);
+
+INSERT INTO seed_login (username, plain_password, role, email) VALUES
+  ('coach5', 'Coach123', 'COACH', 'coach5@example.com'),
+  ('coach6', 'Coach123', 'COACH', 'coach6@example.com'),
+  ('coach7', 'Coach123', 'COACH', 'coach7@example.com'),
+  ('coach8', 'Coach123', 'COACH', 'coach8@example.com'),
+  ('player45', 'Player123', 'PLAYER', 'player45@example.com'),
+  ('player46', 'Player123', 'PLAYER', 'player46@example.com'),
+  ('player47', 'Player123', 'PLAYER', 'player47@example.com'),
+  ('player48', 'Player123', 'PLAYER', 'player48@example.com'),
+  ('player49', 'Player123', 'PLAYER', 'player49@example.com'),
+  ('player50', 'Player123', 'PLAYER', 'player50@example.com'),
+  ('player51', 'Player123', 'PLAYER', 'player51@example.com'),
+  ('player52', 'Player123', 'PLAYER', 'player52@example.com'),
+  ('player53', 'Player123', 'PLAYER', 'player53@example.com'),
+  ('player54', 'Player123', 'PLAYER', 'player54@example.com'),
+  ('player55', 'Player123', 'PLAYER', 'player55@example.com'),
+  ('player56', 'Player123', 'PLAYER', 'player56@example.com'),
+  ('player57', 'Player123', 'PLAYER', 'player57@example.com'),
+  ('player58', 'Player123', 'PLAYER', 'player58@example.com'),
+  ('player59', 'Player123', 'PLAYER', 'player59@example.com'),
+  ('player60', 'Player123', 'PLAYER', 'player60@example.com');
+
+INSERT INTO UserAccount (username, password_salt, password_hash, role, email)
+SELECT username, MD5(CONCAT(username, RAND())), REPEAT('0', 64), role, email
+  FROM seed_login ORDER BY FIELD(role, 'DIRECTOR', 'COACH', 'PLAYER'), LENGTH(username), username;
+
+UPDATE UserAccount u JOIN seed_login s USING (username)
+   SET u.password_hash = SHA2(CONCAT(u.password_salt, s.plain_password), 256);
+
+DROP TEMPORARY TABLE seed_login;
+
+-- coach_id 5..8
+INSERT INTO Coach (user_id, first_name, last_name, phone, years_experience) VALUES
+  ((SELECT user_id FROM UserAccount WHERE username = 'coach5'), 'Jonas', 'Lindqvist', '+971-55-210-3005', 6),
+  ((SELECT user_id FROM UserAccount WHERE username = 'coach6'), 'Reem', 'Saeed', '+971-55-210-3006', 9),
+  ((SELECT user_id FROM UserAccount WHERE username = 'coach7'), 'Victor', 'Almeida', '+971-55-210-3007', 4),
+  ((SELECT user_id FROM UserAccount WHERE username = 'coach8'), 'Hiroshi', 'Mori', '+971-55-210-3008', 14);
+
+-- player_id 45..60 (player45..player60). 45-56 play Rocket League (some also Overwatch 2), 57-60 are free agents.
+INSERT INTO Player (user_id, first_name, last_name, gamer_tag, date_of_birth, country) VALUES
+  ((SELECT user_id FROM UserAccount WHERE username = 'player45'), 'Omar', 'Bakr', 'Turbo', '1998-06-17', 'UAE'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player46'), 'Liam', 'O''Connor', 'Aerial', '2005-11-28', 'Ireland'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player47'), 'Yuki', 'Hayashi', 'Kick', '1998-04-20', 'Japan'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player48'), 'Diego', 'Ramos', 'Nitro', '2006-09-14', 'Argentina'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player49'), 'Aya', 'Mahmoud', 'Boost', '2006-09-27', 'Egypt'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player50'), 'Lars', 'Nilsson', 'Flip', '2004-10-15', 'Sweden'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player51'), 'Rania', 'Khoury', 'Dash', '2000-01-20', 'Lebanon'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player52'), 'Paolo', 'Conti', 'Volley', '1998-02-10', 'Italy'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player53'), 'Sami', 'Barakat', 'Pinch', '1998-08-01', 'Jordan'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player54'), 'Mila', 'Horvat', 'Swift', '2004-11-11', 'Croatia'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player55'), 'Zaid', 'Hamdan', 'Rocket', '2000-07-09', 'UAE'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player56'), 'Ines', 'Costa', 'Spark', '2002-06-26', 'Portugal'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player57'), 'Rami', 'Fares', 'Shadow', '2003-12-17', 'Lebanon'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player58'), 'Leah', 'Cohen', 'Glide', '1998-12-11', 'Canada'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player59'), 'Arman', 'Sadeghi', 'Storm', '1998-09-18', 'Iran'),
+  ((SELECT user_id FROM UserAccount WHERE username = 'player60'), 'Joao', 'Pereira', 'Breeze', '2001-05-15', 'Portugal');
+
+-- game_id 4..6
+INSERT INTO Game (game_name, genre, publisher, players_per_team) VALUES
+  ('Counter-Strike 2', 'Tactical Shooter', 'Valve',    5),
+  ('Dota 2',           'MOBA',             'Valve',    5),
+  ('Overwatch 2',      'Hero Shooter',     'Blizzard', 5);
+
+-- team_id 9..22
+INSERT INTO Team (team_name, game_id, coach_id, region, founded_date) VALUES
+  ('Dune Drifters',     3, 1, 'MENA',   '2024-04-02'),
+  ('Turbo Falcons',     3, 5, 'Europe', '2023-10-18'),
+  ('Boost Bedouins',    3, 6, 'MENA',   '2025-02-07'),
+  ('Skyline Strikers',  3, 5, 'Europe', '2024-08-21'),
+  ('Marina Marksmen',   4, 6, 'MENA',   '2022-05-30'),
+  ('Jebel Jackals',     4, 7, 'MENA',   '2023-03-14'),
+  ('Palm Phantoms',     4, 8, 'Asia',   '2024-06-09'),
+  ('Creek Corsairs',    4, 7, 'MENA',   '2025-01-25'),
+  ('Ancient Guardians', 5, 2, 'MENA',   '2023-07-01'),
+  ('Mirage Magi',       5, 3, 'Europe', '2024-02-11'),
+  ('Saffron Sentinels', 5, 8, 'Asia',   '2022-12-05'),
+  ('Oryx Overlords',    5, 4, 'MENA',   '2025-03-19'),
+  ('Lagoon Lancers',    6, 5, 'MENA',   '2024-09-09'),
+  ('Harbor Heroes',     6, 6, 'Europe', '2025-04-14');
+
+-- player1 (Mirage) is now on THREE teams in three games.
+-- player57 and player58 LEFT their teams (history kept) and are free agents now, like 59 and 60.
+INSERT INTO TeamMembership (team_id, player_id, join_date, leave_date, team_role) VALUES
+  (9, 45, '2025-04-10', NULL, 'CAPTAIN'),
+  (9, 46, '2025-01-02', NULL, 'STARTER'),
+  (9, 47, '2024-11-20', NULL, 'STARTER'),
+  (10, 48, '2025-09-16', NULL, 'CAPTAIN'),
+  (10, 49, '2025-04-09', NULL, 'STARTER'),
+  (10, 50, '2025-08-17', NULL, 'STARTER'),
+  (11, 51, '2025-07-18', NULL, 'CAPTAIN'),
+  (11, 52, '2024-05-11', NULL, 'STARTER'),
+  (11, 53, '2025-02-15', NULL, 'STARTER'),
+  (12, 54, '2025-08-06', NULL, 'CAPTAIN'),
+  (12, 55, '2025-12-16', NULL, 'STARTER'),
+  (12, 56, '2024-11-09', NULL, 'STARTER'),
+  (13, 10, '2025-06-04', NULL, 'CAPTAIN'),
+  (13, 24, '2024-12-28', NULL, 'STARTER'),
+  (13, 15, '2025-03-15', NULL, 'STARTER'),
+  (13, 6, '2024-02-01', NULL, 'STARTER'),
+  (13, 17, '2025-10-18', NULL, 'STARTER'),
+  (14, 11, '2024-10-26', NULL, 'CAPTAIN'),
+  (14, 13, '2024-04-04', NULL, 'STARTER'),
+  (14, 12, '2024-09-09', NULL, 'STARTER'),
+  (14, 7, '2025-03-01', NULL, 'STARTER'),
+  (14, 18, '2025-11-19', NULL, 'STARTER'),
+  (15, 23, '2025-12-24', NULL, 'CAPTAIN'),
+  (15, 14, '2024-09-08', NULL, 'STARTER'),
+  (15, 19, '2025-10-05', NULL, 'STARTER'),
+  (15, 16, '2025-02-14', NULL, 'STARTER'),
+  (15, 22, '2024-03-26', NULL, 'STARTER'),
+  (16, 9, '2025-09-14', NULL, 'CAPTAIN'),
+  (16, 25, '2025-03-17', NULL, 'STARTER'),
+  (16, 21, '2024-07-01', NULL, 'STARTER'),
+  (16, 8, '2024-07-03', NULL, 'STARTER'),
+  (16, 20, '2024-06-21', NULL, 'STARTER'),
+  (17, 13, '2025-01-01', NULL, 'CAPTAIN'),
+  (17, 41, '2025-06-22', NULL, 'STARTER'),
+  (17, 11, '2025-08-11', NULL, 'STARTER'),
+  (17, 12, '2024-08-15', NULL, 'STARTER'),
+  (17, 26, '2024-03-19', NULL, 'STARTER'),
+  (18, 35, '2024-07-20', NULL, 'CAPTAIN'),
+  (18, 29, '2025-08-20', NULL, 'STARTER'),
+  (18, 38, '2024-11-23', NULL, 'STARTER'),
+  (18, 28, '2024-09-13', NULL, 'STARTER'),
+  (18, 14, '2024-04-21', NULL, 'STARTER'),
+  (19, 34, '2024-01-21', NULL, 'CAPTAIN'),
+  (19, 27, '2024-08-28', NULL, 'STARTER'),
+  (19, 32, '2024-08-23', NULL, 'STARTER'),
+  (19, 39, '2024-03-21', NULL, 'STARTER'),
+  (19, 40, '2024-09-05', NULL, 'STARTER'),
+  (20, 33, '2024-11-28', NULL, 'CAPTAIN'),
+  (20, 31, '2024-07-09', NULL, 'STARTER'),
+  (20, 36, '2025-09-14', NULL, 'STARTER'),
+  (20, 30, '2024-07-10', NULL, 'STARTER'),
+  (20, 37, '2024-06-06', NULL, 'STARTER'),
+  (21, 56, '2025-08-16', NULL, 'CAPTAIN'),
+  (21, 53, '2025-05-15', NULL, 'STARTER'),
+  (21, 49, '2024-06-17', NULL, 'STARTER'),
+  (21, 55, '2025-08-04', NULL, 'STARTER'),
+  (21, 51, '2025-02-28', NULL, 'STARTER'),
+  (22, 50, '2024-04-01', NULL, 'CAPTAIN'),
+  (22, 47, '2024-08-21', NULL, 'STARTER'),
+  (22, 54, '2025-07-18', NULL, 'STARTER'),
+  (22, 48, '2024-01-12', NULL, 'STARTER'),
+  (22, 46, '2024-06-18', NULL, 'STARTER'),
+  (9, 1, '2026-05-10', NULL, 'SUBSTITUTE'),
+  (13, 57, '2024-02-01', '2026-08-15', 'STARTER'),
+  (14, 58, '2023-06-01', '2025-12-31', 'SUBSTITUTE');
+
+-- tournament_id 6..15
+INSERT INTO Tournament (tournament_name, game_id, director_id, start_date, end_date, location, prize_pool, max_teams, status) VALUES
+  ('Rocket League Summer Sprint 2026',        3, 2, '2026-06-20', '2026-06-21', 'Online',                  4000.00,  8, 'COMPLETED'),
+  ('Counter-Strike 2 Autumn Major 2026',      4, 1, '2026-09-10', '2026-09-13', 'Dubai Exhibition Centre', 30000.00, 8, 'COMPLETED'),
+  ('Abu Dhabi Valorant Invitational 2026',    1, 2, '2026-10-02', '2026-10-04', 'Yas Island Arena',        12000.00, 4, 'COMPLETED'),
+  ('Dota 2 Gulf Masters 2026',                5, 2, '2026-08-14', '2026-08-16', 'Riyadh Boulevard Arena',  20000.00, 8, 'COMPLETED'),
+  ('Overwatch 2 Harbour Showdown 2026',       6, 1, '2026-07-04', '2026-07-05', 'Online',                  2500.00,  4, 'COMPLETED'),
+  ('Counter-Strike 2 Winter League 2026',     4, 1, '2026-11-20', '2026-12-18', 'Online',                  8000.00,  8, 'ONGOING'),
+  ('Dota 2 Winter Clash 2026',                5, 2, '2026-11-25', '2026-12-20', 'Online',                  6000.00,  8, 'ONGOING'),
+  ('Valorant Gulf Championship 2027',         1, 1, '2027-05-01', '2027-05-04', 'Doha Esports Hall',       40000.00, 16, 'UPCOMING'),
+  ('Counter-Strike 2 Spring Invitational 2027', 4, 2, '2027-03-19', '2027-03-21', 'Muscat Expo Hall',    9000.00,  8, 'UPCOMING'),
+  ('Overwatch 2 Gulf Open 2027',              6, 1, '2027-06-11', '2027-06-12', 'Kuwait Gaming Arena',     3500.00,  8, 'UPCOMING');
+
+INSERT INTO TournamentRegistration (tournament_id, team_id, registration_date, seed_number) VALUES
+  (6, 9, '2026-05-20', 1), (6, 10, '2026-05-21', 2), (6, 11, '2026-05-25', 3), (6, 12, '2026-05-28', 4),
+  (7, 13, '2026-08-01', 1), (7, 14, '2026-08-02', 2), (7, 15, '2026-08-05', 3), (7, 16, '2026-08-07', 4),
+  (8, 1, '2026-09-01', 1), (8, 2, '2026-09-02', 2), (8, 3, '2026-09-03', 3), (8, 4, '2026-09-04', 4),
+  (9, 17, '2026-07-10', 1), (9, 18, '2026-07-11', 2), (9, 19, '2026-07-12', 3), (9, 20, '2026-07-15', 4),
+  (10, 21, '2026-06-20', 1), (10, 22, '2026-06-22', 2),
+  (11, 13, '2026-10-25', 1), (11, 14, '2026-10-26', 2), (11, 15, '2026-10-28', 3), (11, 16, '2026-11-01', 4),
+  (12, 17, '2026-11-05', 1), (12, 18, '2026-11-06', 2), (12, 19, '2026-11-08', 3), (12, 20, '2026-11-10', 4),
+  (13, 2, '2026-11-15', 1), (13, 4, '2026-11-18', 2),
+  (14, 13, '2026-11-20', 1), (14, 16, '2026-11-24', 2),
+  (15, 21, '2026-11-28', 1),
+  (5, 9, '2026-11-20', 1), (5, 10, '2026-11-21', 2), (5, 11, '2026-11-22', 3);
+
+-- match_id 14 onwards
+INSERT INTO TournamentMatch (tournament_id, home_team_id, away_team_id, round_name, scheduled_at, venue, home_score, away_score, status) VALUES
+  (6, 9, 10, 'Round 1', '2026-06-20 14:00', 'Online', 5, 4, 'COMPLETED'),
+  (6, 11, 12, 'Round 1', '2026-06-20 16:00', 'Online', 6, 4, 'COMPLETED'),
+  (6, 9, 11, 'Round 2', '2026-06-20 18:00', 'Online', 1, 0, 'COMPLETED'),
+  (6, 10, 12, 'Round 2', '2026-06-21 14:00', 'Online', 4, 5, 'COMPLETED'),
+  (6, 9, 12, 'Round 3', '2026-06-21 16:00', 'Online', 2, 4, 'COMPLETED'),
+  (6, 10, 11, 'Round 3', '2026-06-21 18:00', 'Online', 6, 4, 'COMPLETED'),
+  (7, 13, 14, 'Round 1', '2026-09-10 15:00', 'Dubai Exhibition Centre - Main Stage', 6, 13, 'COMPLETED'),
+  (7, 15, 16, 'Round 1', '2026-09-10 18:00', 'Dubai Exhibition Centre - Main Stage', 7, 13, 'COMPLETED'),
+  (7, 13, 15, 'Round 2', '2026-09-11 15:00', 'Dubai Exhibition Centre - Main Stage', 13, 5, 'COMPLETED'),
+  (7, 14, 16, 'Round 2', '2026-09-11 18:00', 'Dubai Exhibition Centre - Main Stage', 13, 7, 'COMPLETED'),
+  (7, 13, 16, 'Round 3', '2026-09-12 15:00', 'Dubai Exhibition Centre - Main Stage', 13, 9, 'COMPLETED'),
+  (7, 14, 15, 'Round 3', '2026-09-12 18:00', 'Dubai Exhibition Centre - Main Stage', 3, 13, 'COMPLETED'),
+  (8, 1, 2, 'Round 1', '2026-10-02 16:00', 'Yas Island Arena', 5, 13, 'COMPLETED'),
+  (8, 3, 4, 'Round 1', '2026-10-02 19:00', 'Yas Island Arena', 4, 13, 'COMPLETED'),
+  (8, 1, 3, 'Round 2', '2026-10-03 16:00', 'Yas Island Arena', 7, 13, 'COMPLETED'),
+  (8, 2, 4, 'Round 2', '2026-10-03 19:00', 'Yas Island Arena', 13, 4, 'COMPLETED'),
+  (8, 1, 4, 'Round 3', '2026-10-04 16:00', 'Yas Island Arena', 13, 8, 'COMPLETED'),
+  (8, 2, 3, 'Round 3', '2026-10-04 19:00', 'Yas Island Arena', 13, 7, 'COMPLETED'),
+  (9, 17, 18, 'Round 1', '2026-08-14 15:00', 'Riyadh Boulevard Arena', 1, 2, 'COMPLETED'),
+  (9, 19, 20, 'Round 1', '2026-08-14 18:00', 'Riyadh Boulevard Arena', 0, 2, 'COMPLETED'),
+  (9, 17, 19, 'Round 2', '2026-08-15 15:00', 'Riyadh Boulevard Arena', 1, 2, 'COMPLETED'),
+  (9, 18, 20, 'Round 2', '2026-08-15 18:00', 'Riyadh Boulevard Arena', 2, 0, 'COMPLETED'),
+  (9, 17, 20, 'Round 3', '2026-08-16 15:00', 'Riyadh Boulevard Arena', 2, 0, 'COMPLETED'),
+  (9, 18, 19, 'Round 3', '2026-08-16 18:00', 'Riyadh Boulevard Arena', 2, 0, 'COMPLETED'),
+  (10, 21, 22, 'Game 1', '2026-07-04 18:00', 'Online', 3, 1, 'COMPLETED'),
+  (10, 22, 21, 'Game 2', '2026-07-05 18:00', 'Online', 2, 3, 'COMPLETED'),
+  (11, 13, 14, 'Week 1', '2026-11-21 19:00', 'Online', 13, 6, 'COMPLETED'),
+  (11, 15, 16, 'Week 1', '2026-11-22 19:00', 'Online', 13, 4, 'COMPLETED'),
+  (11, 13, 15, 'Week 2', '2026-11-28 19:00', 'Online', 11, 13, 'COMPLETED'),
+  (11, 14, 16, 'Week 2', '2026-11-29 19:00', 'Online', 13, 8, 'COMPLETED'),
+  (11, 13, 16, 'Week 3', '2026-12-12 19:00', 'Online', NULL, NULL, 'SCHEDULED'),
+  (11, 14, 15, 'Week 3', '2026-12-13 19:00', 'Online', NULL, NULL, 'SCHEDULED'),
+  (12, 17, 18, 'Week 1', '2026-11-26 20:00', 'Online', 1, 2, 'COMPLETED'),
+  (12, 19, 20, 'Week 1', '2026-11-27 20:00', 'Online', 2, 0, 'COMPLETED'),
+  (12, 17, 19, 'Week 2', '2026-12-05 20:00', 'Online', NULL, NULL, 'SCHEDULED'),
+  (12, 18, 20, 'Week 2', '2026-12-06 20:00', 'Online', NULL, NULL, 'SCHEDULED'),
+  (12, 17, 20, 'Week 3', '2026-12-15 20:00', 'Online', NULL, NULL, 'SCHEDULED'),
+  (12, 18, 19, 'Week 3', '2026-12-16 20:00', 'Online', NULL, NULL, 'SCHEDULED'),
+  (13, 2, 4, 'Group A', '2027-05-01 16:00', 'Doha Esports Hall - Stage 1', NULL, NULL, 'SCHEDULED'),
+  (14, 13, 16, 'Opening match', '2027-03-19 17:00', 'Muscat Expo Hall', NULL, NULL, 'SCHEDULED'),
+  (5, 9, 10, 'Opening match', '2027-04-02 13:00', 'Sharjah Expo Centre - Hall 2', NULL, NULL, 'SCHEDULED');
+
+INSERT INTO PlayerMatchStat (match_id, player_id, kills, deaths, assists) VALUES
+  (14, 45, 3, 2, 4), (14, 46, 1, 3, 3), (14, 47, 0, 2, 4), (14, 48, 2, 3, 2), (14, 49, 2, 0, 3),
+  (14, 50, 0, 2, 2), (15, 51, 2, 0, 2), (15, 52, 3, 2, 4), (15, 53, 0, 2, 1), (15, 54, 4, 0, 0),
+  (15, 55, 1, 0, 0), (15, 56, 0, 1, 4), (16, 45, 2, 2, 0), (16, 46, 3, 1, 2), (16, 47, 3, 3, 3),
+  (16, 51, 1, 3, 1), (16, 52, 1, 1, 4), (16, 53, 0, 3, 2), (17, 48, 1, 1, 0), (17, 49, 0, 2, 4),
+  (17, 50, 3, 3, 2), (17, 54, 2, 1, 4), (17, 55, 0, 1, 4), (17, 56, 0, 2, 2), (18, 45, 4, 2, 0),
+  (18, 46, 0, 1, 3), (18, 47, 0, 1, 4), (18, 54, 1, 3, 2), (18, 55, 1, 2, 2), (18, 56, 1, 2, 2),
+  (19, 48, 3, 3, 4), (19, 49, 3, 2, 1), (19, 50, 1, 3, 1), (19, 51, 3, 0, 2), (19, 52, 4, 3, 0),
+  (19, 53, 1, 0, 2), (20, 10, 19, 16, 5), (20, 24, 12, 19, 2), (20, 15, 8, 16, 4), (20, 6, 26, 12, 10),
+  (20, 17, 9, 14, 7), (20, 11, 25, 16, 3), (20, 13, 24, 9, 2), (20, 12, 12, 19, 7), (20, 7, 18, 16, 5),
+  (20, 18, 17, 8, 10), (21, 23, 14, 10, 5), (21, 14, 17, 16, 5), (21, 19, 19, 10, 7), (21, 16, 14, 19, 1),
+  (21, 22, 27, 18, 8), (21, 9, 21, 13, 9), (21, 25, 13, 19, 9), (21, 21, 8, 10, 6), (21, 8, 25, 10, 3),
+  (21, 20, 8, 22, 2), (22, 10, 24, 18, 1), (22, 24, 19, 9, 6), (22, 15, 17, 11, 9), (22, 6, 12, 17, 10),
+  (22, 17, 15, 10, 2), (22, 23, 18, 15, 2), (22, 14, 10, 14, 5), (22, 19, 27, 12, 2), (22, 16, 19, 15, 8),
+  (22, 22, 11, 16, 9), (23, 11, 15, 21, 6), (23, 13, 22, 22, 10), (23, 12, 19, 9, 2), (23, 7, 10, 20, 8),
+  (23, 18, 17, 12, 4), (23, 9, 13, 13, 7), (23, 25, 24, 16, 6), (23, 21, 18, 22, 8), (23, 8, 20, 13, 3),
+  (23, 20, 14, 20, 8), (24, 10, 15, 21, 6), (24, 24, 19, 14, 10), (24, 15, 20, 11, 3), (24, 6, 22, 19, 10),
+  (24, 17, 12, 14, 5), (24, 9, 18, 21, 2), (24, 25, 18, 12, 8), (24, 21, 16, 10, 9), (24, 8, 28, 12, 4),
+  (24, 20, 18, 10, 9), (25, 11, 11, 12, 5), (25, 13, 26, 15, 7), (25, 12, 20, 8, 9), (25, 7, 18, 18, 7),
+  (25, 18, 18, 9, 8), (25, 23, 28, 21, 9), (25, 14, 24, 11, 7), (25, 19, 19, 18, 6), (25, 16, 9, 22, 7),
+  (25, 22, 13, 8, 5), (26, 1, 25, 19, 5), (26, 2, 12, 13, 10), (26, 3, 28, 17, 7), (26, 4, 23, 21, 8),
+  (26, 5, 18, 8, 1), (26, 6, 15, 18, 2), (26, 7, 16, 13, 1), (26, 8, 14, 20, 8), (26, 9, 24, 12, 10),
+  (26, 10, 28, 13, 2), (27, 11, 25, 19, 4), (27, 12, 25, 20, 1), (27, 13, 11, 10, 6), (27, 14, 15, 15, 4),
+  (27, 15, 27, 18, 3), (27, 16, 17, 9, 10), (27, 17, 21, 19, 9), (27, 18, 26, 16, 3), (27, 19, 11, 8, 5),
+  (27, 20, 21, 8, 3), (28, 1, 25, 19, 9), (28, 2, 15, 22, 8), (28, 3, 18, 13, 6), (28, 4, 18, 17, 8),
+  (28, 5, 16, 15, 6), (28, 11, 16, 8, 8), (28, 12, 12, 8, 8), (28, 13, 19, 12, 8), (28, 14, 14, 13, 5),
+  (28, 15, 24, 21, 7), (29, 6, 17, 11, 10), (29, 7, 9, 21, 7), (29, 8, 10, 19, 9), (29, 9, 25, 20, 5),
+  (29, 10, 23, 17, 2), (29, 16, 24, 16, 10), (29, 17, 18, 15, 6), (29, 18, 18, 13, 3), (29, 19, 10, 16, 3),
+  (29, 20, 16, 21, 9), (30, 1, 24, 21, 7), (30, 2, 28, 9, 10), (30, 3, 14, 8, 8), (30, 4, 15, 11, 7),
+  (30, 5, 24, 21, 9), (30, 16, 12, 16, 4), (30, 17, 16, 20, 8), (30, 18, 12, 16, 6), (30, 19, 19, 18, 7),
+  (30, 20, 25, 17, 9), (31, 6, 14, 10, 10), (31, 7, 25, 19, 3), (31, 8, 12, 10, 10), (31, 9, 9, 20, 1),
+  (31, 10, 16, 20, 5), (31, 11, 13, 10, 5), (31, 12, 25, 19, 6), (31, 13, 12, 15, 3), (31, 14, 13, 19, 1),
+  (31, 15, 13, 18, 3), (32, 13, 7, 10, 18), (32, 41, 9, 1, 12), (32, 11, 4, 9, 14), (32, 12, 9, 2, 17),
+  (32, 26, 11, 7, 7), (32, 35, 6, 3, 25), (32, 29, 9, 1, 18), (32, 38, 1, 1, 6), (32, 28, 6, 10, 25),
+  (32, 14, 12, 5, 13), (33, 34, 13, 1, 8), (33, 27, 9, 4, 5), (33, 32, 7, 7, 9), (33, 39, 14, 3, 10),
+  (33, 40, 4, 8, 9), (33, 33, 6, 3, 20), (33, 31, 14, 7, 16), (33, 36, 8, 6, 25), (33, 30, 4, 5, 23),
+  (33, 37, 12, 8, 20), (34, 13, 10, 8, 5), (34, 41, 4, 4, 6), (34, 11, 13, 2, 14), (34, 12, 12, 10, 25),
+  (34, 26, 3, 2, 8), (34, 34, 4, 7, 9), (34, 27, 7, 1, 20), (34, 32, 3, 5, 12), (34, 39, 12, 6, 15),
+  (34, 40, 1, 8, 19), (35, 35, 8, 5, 14), (35, 29, 8, 3, 6), (35, 38, 13, 3, 20), (35, 28, 4, 6, 17),
+  (35, 14, 7, 10, 23), (35, 33, 10, 1, 25), (35, 31, 11, 9, 13), (35, 36, 13, 5, 24), (35, 30, 2, 8, 17),
+  (35, 37, 6, 9, 19), (36, 13, 14, 9, 6), (36, 41, 14, 5, 12), (36, 11, 1, 2, 21), (36, 12, 1, 2, 19),
+  (36, 26, 8, 10, 6), (36, 33, 7, 10, 17), (36, 31, 10, 8, 20), (36, 36, 1, 3, 13), (36, 30, 3, 1, 6),
+  (36, 37, 7, 2, 8), (37, 35, 9, 5, 3), (37, 29, 1, 2, 22), (37, 38, 9, 2, 13), (37, 28, 12, 3, 12),
+  (37, 14, 8, 4, 13), (37, 34, 12, 8, 25), (37, 27, 4, 7, 10), (37, 32, 9, 6, 16), (37, 39, 1, 8, 10),
+  (37, 40, 10, 3, 17), (38, 56, 14, 20, 2), (38, 53, 26, 15, 10), (38, 49, 20, 15, 9), (38, 55, 8, 15, 4),
+  (38, 51, 20, 19, 1), (38, 50, 24, 15, 3), (38, 47, 17, 11, 9), (38, 54, 18, 12, 7), (38, 48, 26, 8, 6),
+  (38, 46, 27, 21, 9), (39, 50, 13, 16, 2), (39, 47, 26, 13, 4), (39, 54, 26, 9, 9), (39, 48, 13, 15, 7),
+  (39, 46, 11, 20, 2), (39, 56, 21, 14, 1), (39, 53, 15, 11, 1), (39, 49, 16, 20, 3), (39, 55, 24, 12, 6),
+  (39, 51, 10, 12, 3), (40, 10, 9, 11, 9), (40, 24, 11, 22, 8), (40, 15, 25, 18, 1), (40, 6, 19, 22, 8),
+  (40, 17, 24, 18, 1), (40, 11, 14, 18, 8), (40, 13, 9, 12, 2), (40, 12, 13, 18, 2), (40, 7, 16, 11, 1),
+  (40, 18, 17, 17, 1), (41, 23, 23, 22, 5), (41, 14, 10, 22, 9), (41, 19, 13, 16, 9), (41, 16, 26, 16, 4),
+  (41, 22, 23, 21, 1), (41, 9, 25, 13, 4), (41, 25, 25, 14, 8), (41, 21, 10, 11, 1), (41, 8, 8, 14, 7),
+  (41, 20, 25, 9, 8), (42, 10, 27, 10, 3), (42, 24, 15, 10, 9), (42, 15, 14, 16, 6), (42, 6, 20, 12, 3),
+  (42, 17, 22, 9, 1), (42, 23, 19, 9, 3), (42, 14, 26, 21, 9), (42, 19, 15, 21, 8), (42, 16, 12, 18, 6),
+  (42, 22, 13, 15, 9), (43, 11, 11, 10, 1), (43, 13, 20, 9, 8), (43, 12, 28, 14, 10), (43, 7, 18, 16, 6),
+  (43, 18, 10, 19, 10), (43, 9, 8, 18, 5), (43, 25, 15, 9, 7), (43, 21, 15, 12, 10), (43, 8, 26, 18, 10),
+  (43, 20, 13, 12, 9), (46, 13, 1, 1, 13), (46, 41, 12, 3, 25), (46, 11, 8, 10, 6), (46, 12, 4, 8, 8),
+  (46, 26, 10, 9, 24), (46, 35, 8, 2, 5), (46, 29, 3, 1, 22), (46, 38, 9, 5, 7), (46, 28, 7, 5, 3),
+  (46, 14, 8, 10, 12), (47, 34, 3, 7, 23), (47, 27, 11, 1, 17), (47, 32, 10, 2, 6), (47, 39, 4, 6, 17),
+  (47, 40, 13, 2, 15), (47, 33, 5, 8, 17), (47, 31, 12, 5, 11), (47, 36, 8, 10, 16), (47, 30, 8, 5, 13),
+  (47, 37, 14, 3, 6);
+
+INSERT INTO JoinRequest (team_id, player_id, requested_role, message, status, requested_at, answered_at) VALUES
+  (9, 59, 'STARTER', 'Diamond rank in Rocket League, available every evening.', 'PENDING', '2026-11-25 17:45', NULL),
+  (13, 57, 'STARTER', 'I played for Marina Marksmen before and would like to come back.', 'PENDING', '2026-11-27 10:00', NULL),
+  (17, 60, 'SUBSTITUTE', NULL, 'PENDING', '2026-11-28 21:10', NULL),
+  (10, 60, 'STARTER', 'Looking for a Rocket League team.', 'DECLINED', '2026-09-03 12:00', '2026-09-05 08:30'),
+  (14, 58, 'SUBSTITUTE', 'I want to rejoin as a substitute.', 'CANCELLED', '2026-10-10 14:00', '2026-10-11 09:00');
+
 
 -- ---------------------------------------------------------------------
 -- 5. QUICK CHECK - row counts (you should see 12 rows, none with 0)

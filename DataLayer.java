@@ -43,19 +43,35 @@ public class DataLayer {
     // CONNECTION
     // =====================================================================
 
+    // Where the MySQL driver (mysql-connector-j-*.jar) was found. The jar can be anywhere on the computer:
+    // the program looks on the classpath, next to the program, in the place it was found last time,
+    // in -Dmysql.jar=... or the MYSQL_JAR variable, and then in the usual user folders.
+    // If it is still not found, driverMissing is true and the window asks the user to pick the jar.
+    public File driverJar = null;
+    public boolean driverMissing = false;
+    private Driver jarDriver = null;
+    private static final java.util.prefs.Preferences JAR_PREFS =
+            java.util.prefs.Preferences.userRoot().node("esports_tms_group1");
+
     public boolean connect(String userName, String password) {
         conn = null;
+        driverMissing = false;
         try {
+            Driver driver = null;
             try {
                 Class.forName(DEFAULT_DRIVER);
-                conn = DriverManager.getConnection(URL, userName, password);
             } catch (ClassNotFoundException cnfe) {
-                Driver driver = driverFromJar();
+                driver = driverFromJar();
                 if (driver == null) {
-                    System.out.println("ERROR: MySQL JDBC driver not found.");
-                    System.out.println("Keep mysql-connector-j-9.0.0.jar in the same folder as the program.");
+                    driverMissing = true;
+                    System.out.println("ERROR: MySQL JDBC driver (mysql-connector-j-*.jar) not found.");
+                    System.out.println("Pick the jar when the program asks, or start it with -Dmysql.jar=<path to jar>.");
                     return false;
                 }
+            }
+            if (driver == null) {
+                conn = DriverManager.getConnection(URL, userName, password);
+            } else {
                 Properties login = new Properties();
                 login.setProperty("user", userName);
                 login.setProperty("password", password);
@@ -71,28 +87,104 @@ public class DataLayer {
         return (conn != null);
     }
 
+    // SHA-256 of the mysql-connector-j-9.0.0.jar we hand in. A jar the program finds on its own is only
+    // loaded if it is exactly this file, so a different file with the same name is never run.
+    private static final String DRIVER_SHA256 = "a221c4106b7fe68a45912cdbf8351f1b43ad3c53a43c3bc966181cc14f86fa30";
+
     private Driver driverFromJar() {
+        if (jarDriver != null) {
+            return jarDriver;
+        }
+        // 1. a jar the user chose on purpose: picked in the window, -Dmysql.jar=..., or MYSQL_JAR
+        ArrayList<File> chosen = new ArrayList<>();
+        if (driverJar != null) chosen.add(driverJar);
+        if (System.getProperty("mysql.jar") != null) chosen.add(new File(System.getProperty("mysql.jar")));
+        if (System.getenv("MYSQL_JAR") != null) chosen.add(new File(System.getenv("MYSQL_JAR")));
+        for (File f : chosen) {
+            if (f.isDirectory()) {
+                f = jarIn(f, 0, 0, false);
+            }
+            if (f != null && f.isFile() && (jarDriver = loadJar(f)) != null) return jarDriver;
+        }
+        // 2. the jar used last time, only if the file has not changed since
+        String saved = JAR_PREFS.get("driverJar", null);
+        String savedHash = JAR_PREFS.get("driverJarSha256", "");
+        if (saved != null) {
+            File f = new File(saved);
+            String h = sha256(f);
+            if (h != null && (h.equals(savedHash) || h.equals(DRIVER_SHA256)) && (jarDriver = loadJar(f)) != null) {
+                return jarDriver;
+            }
+        }
+        // 3. found on its own: next to the program, then the usual user folders (a few levels deep).
+        //    Only the exact mysql-connector-j-9.0.0.jar we hand in is accepted (checked by its SHA-256).
         ArrayList<File> folders = new ArrayList<>();
         folders.add(new File("."));
         try {
             File classFolder = new File(DataLayer.class.getProtectionDomain().getCodeSource().getLocation().toURI());
             folders.add(classFolder);
-            folders.add(classFolder.getParentFile());  
+            folders.add(classFolder.getParentFile());
         } catch (Exception e) {
         }
+        File home = new File(System.getProperty("user.home"));
+        for (String sub : new String[] {"Downloads", "Desktop", "Documents", "OneDrive", ""}) {
+            folders.add(sub.isEmpty() ? home : new File(home, sub));
+        }
         for (File folder : folders) {
-            File[] jars = folder.listFiles((dir, name) -> name.startsWith("mysql-connector") && name.endsWith(".jar"));
-            if (jars != null && jars.length > 0) {
-                try {
-                    URLClassLoader loader = new URLClassLoader(new URL[] {jars[0].toURI().toURL()},
-                            DataLayer.class.getClassLoader());
-                    return (Driver) Class.forName(DEFAULT_DRIVER, true, loader).getDeclaredConstructor().newInstance();
-                } catch (Exception e) {
-                    System.out.println("Could not load " + jars[0].getName() + " -> " + e);
-                }
+            File jar = jarIn(folder, 0, folder.equals(home) ? 2 : 4, true);
+            if (jar != null && (jarDriver = loadJar(jar)) != null) return jarDriver;
+        }
+        return null;
+    }
+
+    private static String sha256(File f) {
+        try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[65536];
+            for (int n; (n = in.read(buf)) > 0; ) md.update(buf, 0, n);
+            StringBuilder sb = new StringBuilder();
+            for (byte x : md.digest()) sb.append(String.format("%02x", x));
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    // first mysql-connector*.jar in this folder, or in its sub-folders up to 'depth' levels down;
+    // with onlyOurs, only the exact jar we hand in (same SHA-256) counts
+    private File jarIn(File folder, int level, int depth, boolean onlyOurs) {
+        File[] files = folder == null ? null : folder.listFiles();
+        if (files == null) return null;
+        for (File f : files) {
+            String n = f.getName().toLowerCase();
+            if (f.isFile() && n.startsWith("mysql-connector") && n.endsWith(".jar")
+                    && (!onlyOurs || DRIVER_SHA256.equals(sha256(f)))) return f;
+        }
+        if (level >= depth) return null;
+        for (File f : files) {
+            if (f.isDirectory() && !f.getName().startsWith(".") && !f.getName().equals("node_modules")) {
+                File j = jarIn(f, level + 1, depth, onlyOurs);
+                if (j != null) return j;
             }
         }
         return null;
+    }
+
+    private Driver loadJar(File jar) {
+        try {
+            URLClassLoader loader = new URLClassLoader(new URL[] {jar.toURI().toURL()}, DataLayer.class.getClassLoader());
+            Driver d = (Driver) Class.forName(DEFAULT_DRIVER, true, loader).getDeclaredConstructor().newInstance();
+            try {
+                JAR_PREFS.put("driverJar", jar.getAbsolutePath());   // remember it (and its hash) for next time
+                JAR_PREFS.put("driverJarSha256", String.valueOf(sha256(jar)));
+            } catch (Exception e) {
+            }
+            System.out.println("Using MySQL driver " + jar.getAbsolutePath());
+            return d;
+        } catch (Exception e) {
+            System.out.println("Could not load " + jar.getName() + " -> " + e);
+            return null;
+        }
     }
 
     public void close() {

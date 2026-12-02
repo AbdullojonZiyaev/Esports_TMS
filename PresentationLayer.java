@@ -173,6 +173,22 @@ public class PresentationLayer {
         if (dl.connect(MYSQL_USER, MYSQL_PASSWORD)) {
             return true;
         }
+        // The MySQL driver jar was not found anywhere: let the user point to it (it can be in any folder).
+        while (dl.driverMissing) {
+            JOptionPane.showMessageDialog(null, "The MySQL driver (mysql-connector-j-9.0.0.jar) was not found.\n"
+                    + "Click OK and pick the .jar file. It can be in any folder; the program remembers it.",
+                    "Find the MySQL driver", JOptionPane.INFORMATION_MESSAGE);
+            JFileChooser fc = new JFileChooser(System.getProperty("user.home"));
+            fc.setDialogTitle("Pick mysql-connector-j-9.0.0.jar");
+            fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("MySQL driver (.jar)", "jar"));
+            if (fc.showOpenDialog(null) != JFileChooser.APPROVE_OPTION) {
+                return false;
+            }
+            dl.driverJar = fc.getSelectedFile();
+            if (dl.connect(MYSQL_USER, MYSQL_PASSWORD)) {
+                return true;
+            }
+        }
         Form f = new Form(null, "Connect to MySQL",
                 "We could not log in to MySQL as root / student. Type the MySQL login you used for esports_tms.sql.");
         JTextField user = f.text("MySQL username", MYSQL_USER, null);
@@ -2066,6 +2082,10 @@ public class PresentationLayer {
         who.setForeground(TEXT);
         who.setBorder(new EmptyBorder(0, 12, 0, 8));
         right.add(who);
+        // Every role (Player, Coach, Director) can change their own password from here.
+        UiButton pass = new UiButton("Change password", "key", "text", PresentationLayer::changePassword);
+        pass.setToolTipText("Change the password you use to log in");
+        right.add(pass);
         right.add(new UiButton("Log out", "logout", "secondary", () -> {
             if (toastTimer != null) {
                 toastTimer.stop();
